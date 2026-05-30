@@ -15,7 +15,7 @@ def mock_openai_response():
     response = MagicMock()
     response.choices = [MagicMock(message=MagicMock(content="Hola, ¿cómo estás?"))]
     lang_response = MagicMock()
-    lang_response.choices = [MagicMock(message=MagicMock(content="es"))]
+    lang_response.choices = [MagicMock(message=MagicMock(content="en"))]
     with patch("translator.OpenAI") as mock_client_class:
         mock_client = MagicMock()
         mock_client.chat.completions.create.side_effect = [response, lang_response]
@@ -99,7 +99,7 @@ class TestTranslateEndpoint:
         assert response.status_code == 200
         data = response.json()
         assert data["translated_text"] == "Hola, ¿cómo estás?"
-        assert data["source_language"] == "es"
+        assert data["source_language"] == "en"
         assert data["target_language"] == "es"
 
     def test_translate_success_with_source(self, client, mock_openai_response_no_auto):

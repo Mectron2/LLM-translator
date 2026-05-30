@@ -32,7 +32,7 @@ def test_translate_text_with_auto_detection(mock_openai_response):
         context=None,
     )
     assert translated == "Hola, ¿cómo estás?"
-    assert detected == "es"
+    assert detected == "en"
 
 
 def test_translate_text_with_specified_source(mock_openai_response_no_auto):

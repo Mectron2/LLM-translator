@@ -14,7 +14,7 @@ def mock_openai_response():
     response = MagicMock()
     response.choices = [MagicMock(message=MagicMock(content="Hola, ¿cómo estás?"))]
     lang_response = MagicMock()
-    lang_response.choices = [MagicMock(message=MagicMock(content="es"))]
+    lang_response.choices = [MagicMock(message=MagicMock(content="en"))]
     with patch("translator.OpenAI") as mock_client_class:
         mock_client = MagicMock()
         mock_client.chat.completions.create.side_effect = [response, lang_response]
