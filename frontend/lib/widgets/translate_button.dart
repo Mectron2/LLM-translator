@@ -1,20 +1,28 @@
 import 'package:flutter/material.dart';
 
 class TranslateButton extends StatelessWidget {
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const TranslateButton({super.key, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
+    final enabled = onTap != null;
+
     return Container(
       height: 54,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF2974FF), Color(0xFF2CE8DB)],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
+        gradient: enabled
+            ? const LinearGradient(
+                colors: [Color(0xFF2974FF), Color(0xFF2CE8DB)],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              )
+            : LinearGradient(
+                colors: [Colors.grey.shade300, Colors.grey.shade400],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
         borderRadius: BorderRadius.circular(27),
       ),
       child: Material(

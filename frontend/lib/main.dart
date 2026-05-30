@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/models/translation.dart';
 import 'package:frontend/screens/home_screen.dart';
 import 'package:frontend/screens/history_screen.dart';
 
@@ -36,6 +37,13 @@ class TranslationApp extends StatefulWidget {
 
 class _TranslationAppState extends State<TranslationApp> {
   int _currentIndex = 0;
+  final List<TranslationHistory> _translations = [];
+
+  void _addTranslation(TranslationHistory translation) {
+    setState(() {
+      _translations.insert(0, translation);
+    });
+  }
 
   final List<BottomNavigationBarItem> _navItems = const [
     BottomNavigationBarItem(
@@ -56,9 +64,9 @@ class _TranslationAppState extends State<TranslationApp> {
     ),
   ];
 
-  final List<Widget> _screens = [
-    const HomeScreen(),
-    const HistoryScreen(),
+  late final List<Widget> _screens = [
+    HomeScreen(onTranslationComplete: _addTranslation),
+    HistoryScreen(translations: _translations),
     const Scaffold(
       body: Center(
         child: Column(

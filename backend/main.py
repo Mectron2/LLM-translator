@@ -2,11 +2,19 @@ from fastapi import FastAPI, HTTPException
 from fastapi.openapi.utils import get_openapi
 from schemas import TranslateRequest, TranslateBatchRequest, TranslateResponse, LanguageInfo, LanguagesResponse, LANGUAGE_NAMES
 from translator import translate_text
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
     title="Translation API",
     description="LLM-powered translation service with support for 30+ languages. Configure your OpenAI API key and model in the .env file.",
     version="1.0.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 

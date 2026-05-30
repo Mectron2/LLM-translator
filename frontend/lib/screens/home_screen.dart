@@ -1,22 +1,96 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/mock_data/translations.dart';
+import 'package:frontend/models/language.dart';
+import 'package:frontend/models/translation.dart';
+import 'package:frontend/services/api_service.dart';
 import 'package:frontend/widgets/language_selector.dart';
 import 'package:frontend/widgets/translate_input.dart';
 import 'package:frontend/widgets/translate_button.dart';
 import 'package:frontend/widgets/translation_result.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final ValueChanged<TranslationHistory>? onTranslationComplete;
+
+  const HomeScreen({super.key, this.onTranslationComplete});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String _sourceLang = 'Russian';
-  String _targetLang = 'English';
-  String _sourceText = MockData.currentTranslation['sourceText']!;
-  final String _targetText = MockData.currentTranslation['targetText']!;
+  List<Language> _languages = [];
+  Language? _sourceLang;
+  Language? _targetLang;
+  String _sourceText = '';
+  String _targetText = '';
+  bool _isLoading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLanguages();
+  }
+
+  Future<void> _loadLanguages() async {
+    try {
+      final languages = await ApiService.fetchLanguages();
+      final autoLang = languages.firstWhere(
+        (l) => l.code == 'auto',
+        orElse: () => languages.first,
+      );
+      final englishLang = languages.firstWhere(
+        (l) => l.code == 'en',
+        orElse: () => languages.last,
+      );
+      final russianLang = languages.firstWhere(
+        (l) => l.code == 'ru',
+        orElse: () => languages.first,
+      );
+      setState(() {
+        _languages = languages.where((l) => l.code != 'auto').toList();
+        _sourceLang = russianLang;
+        _targetLang = englishLang;
+      });
+    } catch (e) {
+      setState(() => _error = 'Failed to load languages');
+    }
+  }
+
+  Future<void> _translate() async {
+    if (_sourceText.trim().isEmpty || _sourceLang == null || _targetLang == null) {
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
+    try {
+      final result = await ApiService.translate(
+        text: _sourceText,
+        sourceLanguage: _sourceLang!.code,
+        targetLanguage: _targetLang!.code,
+      );
+      setState(() {
+        _targetText = result['translated_text']!;
+        _isLoading = false;
+      });
+
+      widget.onTranslationComplete?.call(TranslationHistory(
+        sourceLanguage: _sourceLang!.name,
+        targetLanguage: _targetLang!.name,
+        sourceText: _sourceText,
+        targetText: _targetText,
+        timestamp: DateTime.now(),
+      ));
+    } catch (e) {
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,12 +110,40 @@ class _HomeScreenState extends State<HomeScreen> {
                     _buildInputCard(),
                     const SizedBox(height: 20),
                     TranslateButton(
-                      onTap: () {},
+                      onTap: _isLoading ? null : _translate,
                     ),
                     const SizedBox(height: 20),
-                    TranslationResult(
-                      translatedText: _targetText,
-                    ),
+                    if (_isLoading)
+                      const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: CircularProgressIndicator(
+                          color: Color(0xFF2974FF),
+                        ),
+                      )
+                    else if (_error != null)
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.error_outline, color: Colors.red.shade400),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                _error!,
+                                style: TextStyle(color: Colors.red.shade700),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else if (_targetText.isNotEmpty)
+                      TranslationResult(
+                        translatedText: _targetText,
+                      ),
                   ],
                 ),
               ),
@@ -102,6 +204,7 @@ class _HomeScreenState extends State<HomeScreen> {
           LanguageSelector(
             label: 'Source',
             selectedLanguage: _sourceLang,
+            languages: _languages,
             onChanged: (value) {
               if (value != null) {
                 setState(() => _sourceLang = value);
@@ -135,6 +238,7 @@ class _HomeScreenState extends State<HomeScreen> {
           LanguageSelector(
             label: 'Target',
             selectedLanguage: _targetLang,
+            languages: _languages,
             onChanged: (value) {
               if (value != null) {
                 setState(() => _targetLang = value);

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/mock_data/translations.dart';
 import 'package:frontend/models/translation.dart';
 import 'package:frontend/widgets/history_item.dart';
 
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key});
+  final List<TranslationHistory> translations;
+
+  const HistoryScreen({super.key, required this.translations});
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -29,7 +30,7 @@ class _HistoryScreenState extends State<HistoryScreen>
 
   List<MapEntry<String, TranslationHistory>> _getFilteredTranslations() {
     final isFav = _tabController.index == 1;
-    var translations = MockData.translations;
+    var translations = widget.translations;
 
     if (_searchQuery.isNotEmpty) {
       final query = _searchQuery.toLowerCase();
