@@ -63,50 +63,11 @@ class _TranslateInputState extends State<TranslateInput> {
           ),
         ),
         Positioned(
-          bottom: 6,
-          left: 12,
-          child: Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: const Icon(
-              Icons.camera_alt_rounded,
-              size: 17,
-              color: Color(0xFF2974FF),
-            ),
-          ),
-        ),
-        Positioned(
           bottom: 8,
-          right: 72,
+          right: 12,
           child: Text(
             '${_controller.text.length} / ${widget.maxLength}',
             style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
-          ),
-        ),
-        Positioned(
-          bottom: 4,
-          right: 6,
-          child: GestureDetector(
-            onTap: () {},
-            child: Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF2974FF), Color(0xFF2CE8DB)],
-                ),
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: const Icon(
-                Icons.mic_rounded,
-                color: Colors.white,
-                size: 22,
-              ),
-            ),
           ),
         ),
       ],

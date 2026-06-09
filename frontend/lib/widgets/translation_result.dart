@@ -35,51 +35,22 @@ class TranslationResult extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Stack(
-            children: [
-              Text(
-                translatedText,
-                style: const TextStyle(
-                  fontSize: 17,
-                  height: 1.45,
-                  color: Colors.black87,
-                ),
-              ),
-              Positioned(
-                top: 0,
-                right: 0,
-                child: GestureDetector(
-                  onTap: () {},
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      borderRadius: BorderRadius.circular(7),
-                    ),
-                    child: const Icon(
-                      Icons.volume_up_rounded,
-                      size: 16,
-                      color: Color(0xFF2974FF),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          Text(
+            translatedText,
+            style: const TextStyle(
+              fontSize: 17,
+              height: 1.45,
+              color: Colors.black87,
+            ),
           ),
           const SizedBox(height: 12),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               _ActionItem(
                 icon: Icons.copy_rounded,
                 label: 'Copy',
                 onTap: () => _copyToClipboard(context),
-              ),
-              _ActionItem(
-                icon: Icons.volume_up_rounded,
-                label: 'Listen',
-                onTap: () {},
               ),
               _ActionItem(
                 icon: isFavorite

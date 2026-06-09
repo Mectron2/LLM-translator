@@ -119,8 +119,6 @@ class HistoryItem extends StatelessWidget {
           Row(
             children: [
               _HistoryActionIcon(icon: Icons.copy_rounded, onTap: onCopy),
-              const SizedBox(width: 20),
-              _HistoryActionIcon(icon: Icons.volume_up_rounded, onTap: () {}),
               const Spacer(),
               GestureDetector(
                 onTap: onDelete,

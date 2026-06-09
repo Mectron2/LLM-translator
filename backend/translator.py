@@ -1,3 +1,5 @@
+import json
+
 from openai import OpenAI
 from config import API_BASE_URL, API_KEY, MODEL
 from schemas import LANGUAGE_NAMES
@@ -14,7 +16,7 @@ Rules:
 - Preserve the formatting, tone, and style of the original text
 - Do not add explanations, comments, or quotation marks
 - If the source language is "auto", detect it automatically
-- Return only the translated text, nothing else
+- Return format: {return_format}
 """
 
 
@@ -26,10 +28,19 @@ def _build_system_prompt(source_language: str, target_language: str, context: st
     if context:
         context_instruction = f"Context: {context}"
 
+    if source_language == "auto":
+        return_format = (
+            'valid JSON only, exactly {"translated_text":"...","source_language":"..."}. '
+            'source_language must be the ISO 639-1 code of the detected source language.'
+        )
+    else:
+        return_format = "only the translated text, nothing else"
+
     return SYSTEM_PROMPT_TEMPLATE.format(
         source_language=source_display,
         target_language=target_display,
         context_instruction=context_instruction,
+        return_format=return_format,
     )
 
 
@@ -45,28 +56,27 @@ def translate_text(text: str, source_language: str, target_language: str, contex
         ],
     )
 
-    translated = response.choices[0].message.content
-    if translated is None:
+    content = response.choices[0].message.content
+    if content is None:
         raise ValueError("Translation returned empty response")
 
     if source_language == "auto":
-        detected = _detect_language(text)
-    else:
-        detected = source_language
+        return _parse_auto_translation_response(content)
 
-    return translated, detected
+    return content, source_language
 
 
-def _detect_language(text: str) -> str:
-    client = OpenAI(base_url=API_BASE_URL, api_key=API_KEY)
-    response = client.chat.completions.create(
-        model=MODEL,
-        messages=[
-            {"role": "system", "content": "Return only the ISO 639-1 language code of the text. No explanations."},
-            {"role": "user", "content": text},
-        ],
-    )
-    code = response.choices[0].message.content
-    if code is None:
-        return "unknown"
-    return code.strip().lower()
+def _parse_auto_translation_response(content: str) -> tuple[str, str]:
+    try:
+        payload = json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise ValueError("Translation returned invalid JSON response") from exc
+
+    translated = payload.get("translated_text")
+    detected = payload.get("source_language")
+    if not isinstance(translated, str) or not translated:
+        raise ValueError("Translation returned empty translated_text")
+    if not isinstance(detected, str) or not detected:
+        raise ValueError("Translation returned empty source_language")
+
+    return translated, detected.strip().lower()

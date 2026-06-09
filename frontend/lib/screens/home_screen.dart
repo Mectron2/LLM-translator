@@ -35,20 +35,20 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _loadLanguages() async {
     try {
       final languages = await ApiService.fetchLanguages();
+      final autoLang = languages.firstWhere(
+        (l) => l.code == 'auto',
+        orElse: () => languages.first,
+      );
       final englishLang = languages.firstWhere(
         (l) => l.code == 'en',
         orElse: () => languages.last,
-      );
-      final russianLang = languages.firstWhere(
-        (l) => l.code == 'ru',
-        orElse: () => languages.first,
       );
       if (!mounted) {
         return;
       }
       setState(() {
-        _languages = languages.where((l) => l.code != 'auto').toList();
-        _sourceLang = russianLang;
+        _languages = languages;
+        _sourceLang = autoLang;
         _targetLang = englishLang;
       });
     } catch (e) {
@@ -241,6 +241,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildLanguageRow() {
+    final targetLanguages = _languages
+        .where((language) => language.code != 'auto')
+        .toList();
+    final canSwap = _sourceLang != null && _sourceLang!.code != 'auto';
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
@@ -261,25 +266,29 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(width: 12),
           GestureDetector(
-            onTap: () {
-              setState(() {
-                final temp = _sourceLang;
-                _sourceLang = _targetLang;
-                _targetLang = temp;
-                _targetText = '';
-                _currentTranslationId = null;
-              });
-            },
+            onTap: canSwap
+                ? () {
+                    setState(() {
+                      final temp = _sourceLang;
+                      _sourceLang = _targetLang;
+                      _targetLang = temp;
+                      _targetText = '';
+                      _currentTranslationId = null;
+                    });
+                  }
+                : null,
             child: Container(
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: Colors.blue.withValues(alpha: 0.08),
+                color: canSwap
+                    ? Colors.blue.withValues(alpha: 0.08)
+                    : Colors.grey.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.swap_horiz_rounded,
-                color: Color(0xFF2974FF),
+                color: canSwap ? const Color(0xFF2974FF) : Colors.grey,
                 size: 22,
               ),
             ),
@@ -288,7 +297,7 @@ class _HomeScreenState extends State<HomeScreen> {
           LanguageSelector(
             label: 'Target',
             selectedLanguage: _targetLang,
-            languages: _languages,
+            languages: targetLanguages,
             onChanged: (value) {
               if (value != null) {
                 setState(() {

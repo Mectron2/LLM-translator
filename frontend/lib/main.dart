@@ -51,32 +51,11 @@ class _TranslationAppState extends State<TranslationApp> {
       icon: Icon(Icons.history_rounded),
       label: 'History',
     ),
-    BottomNavigationBarItem(
-      icon: Icon(Icons.star_border_rounded),
-      label: 'Favorites',
-    ),
-    BottomNavigationBarItem(
-      icon: Icon(Icons.person_outline_rounded),
-      label: 'Profile',
-    ),
   ];
 
   late final List<Widget> _screens = [
     const HomeScreen(),
     const HistoryScreen(),
-    const HistoryScreen(favoritesOnly: true),
-    const Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.person_outline_rounded, size: 64, color: Colors.grey),
-            SizedBox(height: 16),
-            Text('Profile', style: TextStyle(fontSize: 18, color: Colors.grey)),
-          ],
-        ),
-      ),
-    ),
   ];
 
   @override
