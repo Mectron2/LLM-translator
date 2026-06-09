@@ -157,14 +157,28 @@ class _HistoryScreenState extends State<HistoryScreen>
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          Text(
-            widget.favoritesOnly ? 'Favorites' : 'Translation History',
-            style: const TextStyle(
+        Row(
+        children: [
+          const SizedBox(
+            width: 28,
+            height: 28,
+            child: Icon(
+              Icons.auto_awesome_rounded,
+              color: Color(0xFF2974FF),
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Text(
+            'History',
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w700,
               color: Colors.black,
             ),
           ),
+        ],
+      ),
           const Spacer(),
           if (!widget.favoritesOnly)
             GestureDetector(
