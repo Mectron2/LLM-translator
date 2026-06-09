@@ -4,8 +4,17 @@ import 'package:intl/intl.dart';
 
 class HistoryItem extends StatelessWidget {
   final TranslationHistory translation;
+  final VoidCallback onToggleFavorite;
+  final VoidCallback onCopy;
+  final VoidCallback onDelete;
 
-  const HistoryItem({super.key, required this.translation});
+  const HistoryItem({
+    super.key,
+    required this.translation,
+    required this.onToggleFavorite,
+    required this.onCopy,
+    required this.onDelete,
+  });
 
   String _formatDate(DateTime date) {
     final now = DateTime.now();
@@ -71,14 +80,11 @@ class HistoryItem extends StatelessWidget {
               const Spacer(),
               Text(
                 _formatDate(translation.timestamp),
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey.shade500,
-                ),
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
               ),
               const SizedBox(width: 8),
               GestureDetector(
-                onTap: () {},
+                onTap: onToggleFavorite,
                 child: Icon(
                   translation.isFavorite
                       ? Icons.star_rounded
@@ -112,20 +118,14 @@ class HistoryItem extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              _HistoryActionIcon(
-                icon: Icons.copy_rounded,
-                onTap: () {},
-              ),
+              _HistoryActionIcon(icon: Icons.copy_rounded, onTap: onCopy),
               const SizedBox(width: 20),
-              _HistoryActionIcon(
-                icon: Icons.volume_up_rounded,
-                onTap: () {},
-              ),
+              _HistoryActionIcon(icon: Icons.volume_up_rounded, onTap: () {}),
               const Spacer(),
               GestureDetector(
-                onTap: () {},
+                onTap: onDelete,
                 child: Icon(
-                  Icons.more_horiz,
+                  Icons.delete_outline_rounded,
                   size: 20,
                   color: Colors.grey.shade500,
                 ),
@@ -142,10 +142,7 @@ class _HistoryActionIcon extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
 
-  const _HistoryActionIcon({
-    required this.icon,
-    required this.onTap,
-  });
+  const _HistoryActionIcon({required this.icon, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -158,11 +155,7 @@ class _HistoryActionIcon extends StatelessWidget {
           color: Colors.grey.shade100,
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Icon(
-          icon,
-          size: 18,
-          color: Colors.grey.shade600,
-        ),
+        child: Icon(icon, size: 18, color: Colors.grey.shade600),
       ),
     );
   }

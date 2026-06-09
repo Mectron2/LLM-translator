@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/models/translation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/screens/home_screen.dart';
 import 'package:frontend/screens/history_screen.dart';
+import 'package:frontend/state/translation_history_cubit.dart';
 
 void main() {
   runApp(const MyApp());
@@ -12,18 +13,21 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Translator',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2974FF),
-          brightness: Brightness.light,
+    return BlocProvider(
+      create: (_) => TranslationHistoryCubit()..load(),
+      child: MaterialApp(
+        title: 'Translator',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF2974FF),
+            brightness: Brightness.light,
+          ),
+          useMaterial3: true,
+          scaffoldBackgroundColor: const Color(0xFFF8FAFC),
         ),
-        useMaterial3: true,
-        scaffoldBackgroundColor: Colors.white,
+        home: const TranslationApp(),
       ),
-      home: const TranslationApp(),
     );
   }
 }
@@ -37,13 +41,6 @@ class TranslationApp extends StatefulWidget {
 
 class _TranslationAppState extends State<TranslationApp> {
   int _currentIndex = 0;
-  final List<TranslationHistory> _translations = [];
-
-  void _addTranslation(TranslationHistory translation) {
-    setState(() {
-      _translations.insert(0, translation);
-    });
-  }
 
   final List<BottomNavigationBarItem> _navItems = const [
     BottomNavigationBarItem(
@@ -65,23 +62,9 @@ class _TranslationAppState extends State<TranslationApp> {
   ];
 
   late final List<Widget> _screens = [
-    HomeScreen(onTranslationComplete: _addTranslation),
-    HistoryScreen(translations: _translations),
-    const Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.star_border_rounded, size: 64, color: Colors.grey),
-            SizedBox(height: 16),
-            Text(
-              'Favorites',
-              style: TextStyle(fontSize: 18, color: Colors.grey),
-            ),
-          ],
-        ),
-      ),
-    ),
+    const HomeScreen(),
+    const HistoryScreen(),
+    const HistoryScreen(favoritesOnly: true),
     const Scaffold(
       body: Center(
         child: Column(
@@ -89,10 +72,7 @@ class _TranslationAppState extends State<TranslationApp> {
           children: [
             Icon(Icons.person_outline_rounded, size: 64, color: Colors.grey),
             SizedBox(height: 16),
-            Text(
-              'Profile',
-              style: TextStyle(fontSize: 18, color: Colors.grey),
-            ),
+            Text('Profile', style: TextStyle(fontSize: 18, color: Colors.grey)),
           ],
         ),
       ),

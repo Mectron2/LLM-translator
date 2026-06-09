@@ -84,10 +84,7 @@ class _TranslateInputState extends State<TranslateInput> {
           right: 72,
           child: Text(
             '${_controller.text.length} / ${widget.maxLength}',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey.shade500,
-            ),
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
           ),
         ),
         Positioned(

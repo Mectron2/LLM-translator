@@ -3,11 +3,7 @@ class Language {
   final String name;
   final String nativeName;
 
-  Language({
-    required this.code,
-    required this.name,
-    required this.nativeName,
-  });
+  Language({required this.code, required this.name, required this.nativeName});
 
   factory Language.fromJson(Map<String, dynamic> json) {
     return Language(
@@ -23,7 +19,9 @@ class Language {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is Language && runtimeType == other.runtimeType && code == other.code;
+      other is Language &&
+          runtimeType == other.runtimeType &&
+          code == other.code;
 
   @override
   int get hashCode => code.hashCode;

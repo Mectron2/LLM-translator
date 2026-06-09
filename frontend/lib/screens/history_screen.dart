@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/models/translation.dart';
+import 'package:frontend/state/translation_history_cubit.dart';
 import 'package:frontend/widgets/history_item.dart';
 
 class HistoryScreen extends StatefulWidget {
-  final List<TranslationHistory> translations;
+  final bool favoritesOnly;
 
-  const HistoryScreen({super.key, required this.translations});
+  const HistoryScreen({super.key, this.favoritesOnly = false});
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -20,6 +23,11 @@ class _HistoryScreenState extends State<HistoryScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging) {
+        setState(() {});
+      }
+    });
   }
 
   @override
@@ -28,28 +36,66 @@ class _HistoryScreenState extends State<HistoryScreen>
     super.dispose();
   }
 
-  List<MapEntry<String, TranslationHistory>> _getFilteredTranslations() {
-    final isFav = _tabController.index == 1;
-    var translations = widget.translations;
+  List<TranslationHistory> _getFilteredTranslations(
+    List<TranslationHistory> translations,
+  ) {
+    var filtered = translations;
 
     if (_searchQuery.isNotEmpty) {
       final query = _searchQuery.toLowerCase();
-      translations = translations
+      filtered = filtered
           .where(
-            (t) =>
-                t.sourceText.toLowerCase().contains(query) ||
-                t.targetText.toLowerCase().contains(query),
+            (translation) =>
+                translation.sourceText.toLowerCase().contains(query) ||
+                translation.targetText.toLowerCase().contains(query),
           )
           .toList();
     }
 
-    if (isFav) {
-      translations = translations.where((t) => t.isFavorite).toList();
+    if (widget.favoritesOnly || _tabController.index == 1) {
+      filtered = filtered
+          .where((translation) => translation.isFavorite)
+          .toList();
     }
 
-    return translations
-        .map((t) => MapEntry('${t.sourceLanguage} → ${t.targetLanguage}', t))
-        .toList();
+    return filtered;
+  }
+
+  Future<void> _copyTranslation(
+    BuildContext context,
+    TranslationHistory translation,
+  ) async {
+    await Clipboard.setData(ClipboardData(text: translation.targetText));
+    if (!context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Translation copied')));
+  }
+
+  Future<void> _clearHistory(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Clear history?'),
+        content: const Text('All saved translations will be removed.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && context.mounted) {
+      await context.read<TranslationHistoryCubit>().clearHistory();
+    }
   }
 
   @override
@@ -61,39 +107,44 @@ class _HistoryScreenState extends State<HistoryScreen>
             _buildAppBar(),
             const SizedBox(height: 16),
             _buildSearchBar(),
-            const SizedBox(height: 12),
-            _buildTabs(),
+            if (!widget.favoritesOnly) ...[
+              const SizedBox(height: 12),
+              _buildTabs(),
+            ],
             const SizedBox(height: 8),
             Expanded(
-              child: _getFilteredTranslations().isEmpty
-                  ? const Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.history_rounded,
-                            size: 64,
-                            color: Colors.grey,
-                          ),
-                          SizedBox(height: 16),
-                          Text(
-                            'No translations yet',
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Colors.grey,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      itemCount: _getFilteredTranslations().length,
-                      itemBuilder: (context, index) {
-                        final entry = _getFilteredTranslations()[index];
-                        return HistoryItem(translation: entry.value);
-                      },
-                    ),
+              child:
+                  BlocBuilder<
+                    TranslationHistoryCubit,
+                    List<TranslationHistory>
+                  >(
+                    builder: (context, translations) {
+                      final filtered = _getFilteredTranslations(translations);
+
+                      if (filtered.isEmpty) {
+                        return _buildEmptyState();
+                      }
+
+                      return ListView.builder(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        itemCount: filtered.length,
+                        itemBuilder: (context, index) {
+                          final translation = filtered[index];
+                          return HistoryItem(
+                            translation: translation,
+                            onToggleFavorite: () => context
+                                .read<TranslationHistoryCubit>()
+                                .toggleFavorite(translation.id),
+                            onCopy: () =>
+                                _copyTranslation(context, translation),
+                            onDelete: () => context
+                                .read<TranslationHistoryCubit>()
+                                .deleteTranslation(translation.id),
+                          );
+                        },
+                      );
+                    },
+                  ),
             ),
           ],
         ),
@@ -106,31 +157,32 @@ class _HistoryScreenState extends State<HistoryScreen>
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          const Text(
-            'Translation History',
-            style: TextStyle(
+          Text(
+            widget.favoritesOnly ? 'Favorites' : 'Translation History',
+            style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w700,
               color: Colors.black,
             ),
           ),
           const Spacer(),
-          GestureDetector(
-            onTap: () {},
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.delete_outline_rounded,
-                size: 20,
-                color: Colors.grey,
+          if (!widget.favoritesOnly)
+            GestureDetector(
+              onTap: () => _clearHistory(context),
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.delete_outline_rounded,
+                  size: 20,
+                  color: Colors.grey,
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -152,7 +204,9 @@ class _HistoryScreenState extends State<HistoryScreen>
             Expanded(
               child: TextField(
                 decoration: InputDecoration(
-                  hintText: 'Search translations',
+                  hintText: widget.favoritesOnly
+                      ? 'Search favorites'
+                      : 'Search translations',
                   border: InputBorder.none,
                   hintStyle: TextStyle(color: Colors.grey.shade400),
                 ),
@@ -211,6 +265,28 @@ class _HistoryScreenState extends State<HistoryScreen>
             Tab(text: 'Favorites'),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    final isFavorites = widget.favoritesOnly || _tabController.index == 1;
+
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            isFavorites ? Icons.star_border_rounded : Icons.history_rounded,
+            size: 64,
+            color: Colors.grey,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            isFavorites ? 'No favorites yet' : 'No translations yet',
+            style: const TextStyle(fontSize: 16, color: Colors.grey),
+          ),
+        ],
       ),
     );
   }

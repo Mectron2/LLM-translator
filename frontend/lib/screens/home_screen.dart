@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/models/language.dart';
 import 'package:frontend/models/translation.dart';
 import 'package:frontend/services/api_service.dart';
+import 'package:frontend/state/translation_history_cubit.dart';
 import 'package:frontend/widgets/language_selector.dart';
 import 'package:frontend/widgets/translate_input.dart';
 import 'package:frontend/widgets/translate_button.dart';
 import 'package:frontend/widgets/translation_result.dart';
 
 class HomeScreen extends StatefulWidget {
-  final ValueChanged<TranslationHistory>? onTranslationComplete;
-
-  const HomeScreen({super.key, this.onTranslationComplete});
+  const HomeScreen({super.key});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -22,6 +22,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Language? _targetLang;
   String _sourceText = '';
   String _targetText = '';
+  String? _currentTranslationId;
   bool _isLoading = false;
   String? _error;
 
@@ -34,10 +35,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _loadLanguages() async {
     try {
       final languages = await ApiService.fetchLanguages();
-      final autoLang = languages.firstWhere(
-        (l) => l.code == 'auto',
-        orElse: () => languages.first,
-      );
       final englishLang = languages.firstWhere(
         (l) => l.code == 'en',
         orElse: () => languages.last,
@@ -46,18 +43,26 @@ class _HomeScreenState extends State<HomeScreen> {
         (l) => l.code == 'ru',
         orElse: () => languages.first,
       );
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _languages = languages.where((l) => l.code != 'auto').toList();
         _sourceLang = russianLang;
         _targetLang = englishLang;
       });
     } catch (e) {
+      if (!mounted) {
+        return;
+      }
       setState(() => _error = 'Failed to load languages');
     }
   }
 
   Future<void> _translate() async {
-    if (_sourceText.trim().isEmpty || _sourceLang == null || _targetLang == null) {
+    if (_sourceText.trim().isEmpty ||
+        _sourceLang == null ||
+        _targetLang == null) {
       return;
     }
 
@@ -66,27 +71,38 @@ class _HomeScreenState extends State<HomeScreen> {
       _error = null;
     });
 
+    final historyCubit = context.read<TranslationHistoryCubit>();
+
     try {
       final result = await ApiService.translate(
         text: _sourceText,
         sourceLanguage: _sourceLang!.code,
         targetLanguage: _targetLang!.code,
       );
-      setState(() {
-        _targetText = result['translated_text']!;
-        _isLoading = false;
-      });
-
-      widget.onTranslationComplete?.call(TranslationHistory(
+      final translation = TranslationHistory(
         sourceLanguage: _sourceLang!.name,
         targetLanguage: _targetLang!.name,
         sourceText: _sourceText,
-        targetText: _targetText,
+        targetText: result['translated_text']!,
         timestamp: DateTime.now(),
-      ));
-    } catch (e) {
+      );
+
+      await historyCubit.addTranslation(translation);
+
+      if (!mounted) {
+        return;
+      }
       setState(() {
-        _error = e.toString();
+        _targetText = translation.targetText;
+        _currentTranslationId = translation.id;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _error = e.toString().replaceFirst('Exception: ', '');
         _isLoading = false;
       });
     }
@@ -99,20 +115,22 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           children: [
             _buildAppBar(),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             _buildLanguageRow(),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
                   children: [
                     _buildInputCard(),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 16),
                     TranslateButton(
-                      onTap: _isLoading ? null : _translate,
+                      onTap: _isLoading || _sourceText.trim().isEmpty
+                          ? null
+                          : _translate,
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 16),
                     if (_isLoading)
                       const Padding(
                         padding: EdgeInsets.all(24),
@@ -129,7 +147,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.error_outline, color: Colors.red.shade400),
+                            Icon(
+                              Icons.error_outline,
+                              color: Colors.red.shade400,
+                            ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
@@ -141,8 +162,31 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       )
                     else if (_targetText.isNotEmpty)
-                      TranslationResult(
-                        translatedText: _targetText,
+                      BlocBuilder<
+                        TranslationHistoryCubit,
+                        List<TranslationHistory>
+                      >(
+                        builder: (context, translations) {
+                          TranslationHistory? currentTranslation;
+                          for (final translation in translations) {
+                            if (translation.id == _currentTranslationId) {
+                              currentTranslation = translation;
+                              break;
+                            }
+                          }
+
+                          final currentTranslationId = currentTranslation?.id;
+
+                          return TranslationResult(
+                            translatedText: _targetText,
+                            isFavorite: currentTranslation?.isFavorite ?? false,
+                            onToggleFavorite: currentTranslationId == null
+                                ? null
+                                : () => context
+                                      .read<TranslationHistoryCubit>()
+                                      .toggleFavorite(currentTranslationId),
+                          );
+                        },
                       ),
                   ],
                 ),
@@ -207,7 +251,11 @@ class _HomeScreenState extends State<HomeScreen> {
             languages: _languages,
             onChanged: (value) {
               if (value != null) {
-                setState(() => _sourceLang = value);
+                setState(() {
+                  _sourceLang = value;
+                  _targetText = '';
+                  _currentTranslationId = null;
+                });
               }
             },
           ),
@@ -218,6 +266,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 final temp = _sourceLang;
                 _sourceLang = _targetLang;
                 _targetLang = temp;
+                _targetText = '';
+                _currentTranslationId = null;
               });
             },
             child: Container(
@@ -241,7 +291,11 @@ class _HomeScreenState extends State<HomeScreen> {
             languages: _languages,
             onChanged: (value) {
               if (value != null) {
-                setState(() => _targetLang = value);
+                setState(() {
+                  _targetLang = value;
+                  _targetText = '';
+                  _currentTranslationId = null;
+                });
               }
             },
           ),
@@ -269,7 +323,11 @@ class _HomeScreenState extends State<HomeScreen> {
         currentText: _sourceText,
         maxLength: 500,
         onChanged: (text) {
-          setState(() => _sourceText = text);
+          setState(() {
+            _sourceText = text;
+            _targetText = '';
+            _currentTranslationId = null;
+          });
         },
       ),
     );

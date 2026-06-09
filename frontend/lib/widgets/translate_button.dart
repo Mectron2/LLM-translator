@@ -34,11 +34,7 @@ class TranslateButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.auto_awesome_rounded,
-                  color: Colors.white,
-                  size: 20,
-                ),
+                Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 20),
                 SizedBox(width: 8),
                 Text(
                   'Translate',

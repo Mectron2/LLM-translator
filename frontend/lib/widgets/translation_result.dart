@@ -1,9 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class TranslationResult extends StatelessWidget {
   final String translatedText;
+  final bool isFavorite;
+  final VoidCallback? onToggleFavorite;
 
-  const TranslationResult({super.key, required this.translatedText});
+  const TranslationResult({
+    super.key,
+    required this.translatedText,
+    required this.isFavorite,
+    required this.onToggleFavorite,
+  });
+
+  Future<void> _copyToClipboard(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: translatedText));
+    if (!context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Translation copied')));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +74,7 @@ class TranslationResult extends StatelessWidget {
               _ActionItem(
                 icon: Icons.copy_rounded,
                 label: 'Copy',
-                onTap: () {},
+                onTap: () => _copyToClipboard(context),
               ),
               _ActionItem(
                 icon: Icons.volume_up_rounded,
@@ -64,9 +82,11 @@ class TranslationResult extends StatelessWidget {
                 onTap: () {},
               ),
               _ActionItem(
-                icon: Icons.star_border_rounded,
+                icon: isFavorite
+                    ? Icons.star_rounded
+                    : Icons.star_border_rounded,
                 label: 'Favorite',
-                onTap: () {},
+                onTap: onToggleFavorite ?? () {},
               ),
             ],
           ),
@@ -101,20 +121,10 @@ class _ActionItem extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.85),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(
-              icon,
-              size: 20,
-              color: const Color(0xFF2974FF),
-            ),
+            child: Icon(icon, size: 20, color: const Color(0xFF2974FF)),
           ),
           const SizedBox(height: 4),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11,
-              color: Colors.grey,
-            ),
-          ),
+          Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
         ],
       ),
     );
